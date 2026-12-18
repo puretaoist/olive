@@ -1,3 +1,4 @@
+#include <array>
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "thirdparty/stb_image_write.h"
 #include "olive.h"
@@ -27,6 +28,29 @@ class Olive_Canvas{
         }
 
 };
+inline constexpr std::size_t FONT_WIDTH  = 3;
+inline constexpr std::size_t FONT_HEIGHT = 4;
+
+using Glyph = std::array<std::array<std::uint8_t, FONT_WIDTH>, FONT_HEIGHT>;
+
+struct Font{
+    size_t heiight, width;
+    const Glyph *glyphs;
+};
+
+constexpr std::array<Glyph, 128> make_default_font(){
+    std::array<Glyph, 128> g{};
+    g['a'] = {                     
+               {                    
+                 {{0,1,0}},
+                 {{1,0,1}},
+                 {{1,1,1}},
+                 {{1,0,1}}
+               }
+             };
+    return g;
+} 
+
 
 void sort_triangle_points_by_y(int& x1, int& y1,
                                int& x2, int& y2,
@@ -68,8 +92,8 @@ void olive_fill_rect(std::vector<std::uint32_t> &pixels, size_t pixels_width, si
                     pixels[y*pixels_width + x] = olive_mix_color(pixels[y*pixels_width + x],color);
                 }
             }
+        }
     }
-}
 }
 
 void olive_draw_line(std::vector<std::uint32_t> &pixels, size_t pixels_width, size_t pixels_height,
@@ -77,72 +101,39 @@ void olive_draw_line(std::vector<std::uint32_t> &pixels, size_t pixels_width, si
                      int x2, int y2,
                      std::uint32_t color)
 {
-    //bresenham algorithm
-    int dx = abs(x2 - x1);
-    int dy = abs(y2 - y1);
-    int sx = (x1 < x2) ? 1 : -1;  // X 方向
-    int sy = (y1 < y2) ? 1 : -1;  // Y 方向
-    int steep = dy > dx;           // 斜率是否 > 1
+    // 陡线：交换 x/y 轴，把主方向变成 x
+    bool steep = std::abs(y2 - y1) > std::abs(x2 - x1);
+    if (steep) {
+        std::swap(x1, y1);
+        std::swap(x2, y2);
+    }
+    // 保证从左到右
+    if (x1 > x2) {
+        std::swap(x1, x2);
+        std::swap(y1, y2);
+    }
 
-    if (steep) { std::swap(dx, dy); }  // 保证 dx >= dy
+    int dx = x2 - x1;
+    int dy = std::abs(y2 - y1);
+    int sy = (y1 < y2) ? 1 : -1;
+    int d  = 2 * dy - dx;
 
-    int d = 2 * dy - dx;         // 误差项
-    int x = x1, y = y1;
+    int y = y1;
+    for (int x = x1; x <= x2; ++x) {
+        int px = steep ? y : x;
+        int py = steep ? x : y;
 
-    for (int i = 0; i <= dx; ++i) {
-        int px, py;
-        if (steep) { px = y; py = x; }
-        else       { px = x; py = y; }
-
-        if (px >= 0 && px < (int)pixels_width && py >= 0 && py < (int)pixels_height)
-            pixels[py * pixels_width + px] = olive_mix_color(pixels[py * pixels_width + px], color);
+        if (px >= 0 && px < (int)pixels_width &&
+            py >= 0 && py < (int)pixels_height)
+            pixels[py * pixels_width + px] =
+                olive_mix_color(pixels[py * pixels_width + px], color);
 
         if (d > 0) {
             y += sy;
             d -= 2 * dx;
         }
         d += 2 * dy;
-        x += sx;
     }
-    /*初版
-    if (x1!=x2)
-    {
-        if (x1 > x2)
-            std::swap(x1, x2);
-        for (int x = x1; x <= x2; x++)
-        {
-            if (0 <= x && x < (int)pixels_width)
-            {
-                int sy1 = (y2 - y1) * (x-x1) / (x2 - x1) + y1;
-                int sy2 = (y2 - y1) * (x + 1 - x1) / (x2 - x1) + y1;
-                if (sy1 > sy2)
-                    std::swap(sy1, sy2);
-                for (int y = sy1; y <= sy2; y++)
-                {
-                    if (0 <= y && y < (int)pixels_height)
-                    {
-                        pixels[y*pixels_width + x] = olive_mix_color(pixels[y*pixels_width + x],color);
-                    }
-                }
-            }
-        }
-    }
-    else
-    {
-        int x = x1;
-        if (0 <= x && x < (int)pixels_width)
-        {
-            if (y1 > y2)
-                std::swap(y1, y2);
-            for (int y = y1; y <= y2; y++)
-            {
-                if (0 <= y && y < (int)pixels_height)
-                {
-                    pixels[y*pixels_width + x] = olive_mix_color(pixels[y*pixels_width + x],color);
-                }
-            }
-        }
-    }*/
 }
 
 void olive_fill_circle(std::vector<std::uint32_t> &pixels, size_t pixels_width, size_t pixels_height,
@@ -185,9 +176,9 @@ void olive_fill_circle(std::vector<std::uint32_t> &pixels, size_t pixels_width, 
 }
 
 void olive_fill_triangle(std::vector<std::uint32_t> &pixels, size_t pixels_width, size_t pixels_height,
-                         int x1, int y1, 
-                         int x2 ,int y2, 
-                         int x3 ,int y3, 
+                         int x1, int y1,
+                         int x2 ,int y2,
+                         int x3 ,int y3,
                          std::uint32_t color)
 {
     sort_triangle_points_by_y(x1, y1, x2, y2, x3, y3);
@@ -229,6 +220,14 @@ void olive_fill_triangle(std::vector<std::uint32_t> &pixels, size_t pixels_width
     }
 }
 
+void olive_text(std::vector<std::uint32_t> &pixels, size_t width, size_t height,
+                int x, int y,
+                int size, Font font, std::uint32_t color){
+
+    return;
+}
+
+
 int olive_save_into_ppm_file(const std::vector<std::uint32_t> &pixels, size_t width, size_t height, const std::string &filename){
     std::ofstream f(filename, std::ios::binary);
     std::vector<uint8_t> rgb(width * height * 3);
@@ -244,7 +243,6 @@ int olive_save_into_ppm_file(const std::vector<std::uint32_t> &pixels, size_t wi
 }
 
 int olive_save_into_png_file(const std::vector<std::uint32_t> &pixels, size_t width, size_t height, const std::string &filename) {
-    // olive 像素内存布局为 [R,G,B,A] 字节序，与 stb 的 comp=4 格式一致
     return stbi_write_png(filename.c_str(), (int)width, (int)height, 4,
                           pixels.data(), (int)(width * sizeof(std::uint32_t)));
 }
