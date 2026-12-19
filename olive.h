@@ -1,6 +1,7 @@
 #ifndef OLIVE_H
 #define OLIVE_H
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 #include <algorithm>
@@ -13,7 +14,6 @@
 #define OLIVE_AA 2
 #endif
 
-class Font;
 void sort_triangle_points_by_y(int &x1, int &y1,
                                int &x2, int &y2,
                                int &x3, int &y3);
@@ -27,6 +27,7 @@ typedef enum
     COUNT_COMPS,
 } Comp_Index;
 
+struct Font;
 inline void unpack_rgba32(std::uint32_t c,std::uint8_t comp[COUNT_COMPS]){
     for (size_t i = 0; i < COUNT_COMPS;++i){
         comp[i] = c & 0xFF;
@@ -68,9 +69,12 @@ void olive_fill_triangle(std::vector<std::uint32_t> &pixels, size_t pixels_width
                          int x3, int y3,
                          std::uint32_t color);
 
+const Font &olive_default_font();
+
 void olive_text(std::vector<std::uint32_t> &pixels, size_t width, size_t height, 
-                int x, int y, 
-                int size, Font font, std::uint32_t color);
+                const std::string &text,
+                int x0, int y0, 
+                size_t size, const Font &font, std::uint32_t color);
 
 int olive_save_into_ppm_file(const std::vector<std::uint32_t> &pixels, size_t width, size_t height, const std::string &filename);
 

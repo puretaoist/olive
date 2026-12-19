@@ -8,8 +8,8 @@
 
 #define WIDTH 800
 #define HEIGHT 600
-#define FRAMES 100
-#define DELAY_CS 8 // 每帧 0.04s = 25fps
+#define FRAMES 120
+#define DELAY_CS 6
 #define GRID_COUNT 10
 #define GRID_PAD 0.5 / GRID_COUNT  //归一化
 #define GRID_SIZE ((GRID_COUNT - 1) * GRID_PAD)
@@ -67,6 +67,8 @@ int main()
                                       (int)((x + 1) / 2 * WIDTH),  //去归一化
                                       (int)((y + 1) / 2 * HEIGHT),
                                       5, color);
+                                      
+                    olive_text(pixels, WIDTH, HEIGHT, "minecraft", 20, 20, 4, olive_default_font(), 0xAAFFFFFF);
                 }
 
         if (!GifWriteFrame(&writer, (const uint8_t *)pixels.data(), WIDTH, HEIGHT, DELAY_CS))

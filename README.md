@@ -1,10 +1,11 @@
 # Olive++ — 一个轻量级 C++ 软件光栅化图形库
 
-> 从 Tsoding 的 [olive.c](https://github.com/tsoding/olive.c) 移植并扩展的 C++ 实现，用于学习和实验像素级图形绘制。
+> 从 Tsoding 的 [olive.c](https://github.com/tsoding/olive.c) 移植并尝试改进的 C++ 实现，用于学习图形绘制。感谢 tsoding ！
+> 之后可能会用rust重写，大概吧......
 
 ## 特性
 
-- 纯 C++17，仅依赖单头文件第三方库（位于 `thirdparty/`）
+- C++17，仅依赖单头文件第三方库（位于 `thirdparty/`）
 - 基于 `std::vector` 的现代内存管理，无需手动 `malloc/free`
 - 目前支持绘制基本图形：
   - 填充矩形（`olive_fill_rect`）
@@ -19,7 +20,7 @@
 
 ```
 ├── olive.h / olive.cpp    # 库本体（声明与实现分离）
-├── example.cpp            # 静态图形示例（PPM 输出）
+├── example.cpp            # 静态图形示例
 ├── animation.cpp          # GIF 动画示例
 ├── wasm.cpp               # WASM 版渲染入口
 ├── thirdparty/            # 第三方单头文件库
@@ -54,5 +55,3 @@
    g++ -O2 -std=c++17 animation.cpp olive.cpp -o animation.exe
    ./animation.exe
    ```
-
-4. VS Code 用户可直接用 `Ctrl+Shift+B` 选择构建任务。
